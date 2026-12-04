@@ -462,7 +462,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
     server_version = "sysmlv2-webapp/0.1"
 
     def log_message(self, fmt: str, *args: Any) -> None:  # quieter
-        if "/api/" in (args[0] if args else ""):
+        # API requests and errors only. send_error() logs ``(code, message)``, so the
+        # first argument is not always the request line.
+        first = args[0] if args else ""
+        if not isinstance(first, str) or "/api/" in first:
             sys.stderr.write(f"{self.address_string()} - {fmt % args}\n")
 
     # --- static + SPA ---------------------------------------------------

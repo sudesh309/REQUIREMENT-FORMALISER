@@ -12,12 +12,16 @@ from .validator import Severity, Validator
 
 def main(argv: list[str] | None = None) -> int:
     argv = argv or sys.argv[1:]
-    if not argv:
-        print("usage: python -m engine.cli <file.sysml> [--json] [--no-validate]")
-        return 2
+    usage = "usage: sysml-cli <file.sysml> [--json] [--no-validate]"
+    if not argv or argv[0] in ("-h", "--help"):
+        print(usage)
+        return 0 if argv else 2
 
     src_path = Path(argv[0])
     flags = set(argv[1:])
+    if not src_path.is_file():
+        print(f"sysml-cli: no such file: {src_path}\n{usage}", file=sys.stderr)
+        return 2
 
     repo = Repository(name=src_path.stem)
     parse(src_path.read_text(encoding="utf-8"), into=repo.root_package)
