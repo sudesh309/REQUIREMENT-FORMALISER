@@ -19,9 +19,10 @@ sysml-cli = "engine.cli:main"
 sysml-web = "webapp.server:main"
 sysml-mcp = "mcp_server.server:main"
 sysml-gui = "gui.app:main"
+sysml-sim = "sysml_sim.__main__:main"
 
 [tool.setuptools.packages.find]
-include = ["kerml*", "sysmlv2*", "engine*", "gui*", "webapp*", "mcp_server*", "sysml_spec", "sysml_text*"]
+include = ["kerml*", "sysmlv2*", "engine*", "gui*", "webapp*", "mcp_server*", "sysml_spec", "sysml_sim*", "sysml_text*"]
 
 [tool.setuptools.package-data]
 webapp = ["static/*", "static/**/*"]

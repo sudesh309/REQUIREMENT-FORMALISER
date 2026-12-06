@@ -1,0 +1,57 @@
+{
+  "name": "Traffic light: two cycles",
+  "root": "TrafficSystem",
+  "until": 120,
+  "steps": [
+    {
+      "at": 1,
+      "send": "powerOn",
+      "to": "controller"
+    },
+    {
+      "at": 2,
+      "expect": {
+        "state": {
+          "controller": "Red",
+          "lamp": "Lit"
+        },
+        "attr": {
+          "lamp.on": true
+        }
+      }
+    },
+    {
+      "at": 40,
+      "set": {
+        "controller.carWaiting": true
+      }
+    },
+    {
+      "at": 35,
+      "expect": {
+        "state": {
+          "controller": "Green"
+        },
+        "attr": {
+          "controller.cycles": 1
+        }
+      }
+    },
+    {
+      "at": 60,
+      "expect": {
+        "state": {
+          "controller": "Red"
+        }
+      }
+    },
+    {
+      "at": 90,
+      "expect": {
+        "attr": {
+          "controller.cycles": 2
+        }
+      }
+    }
+  ]
+}

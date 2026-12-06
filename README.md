@@ -62,6 +62,8 @@ specifications.
   MCP protocol, KG export, persistence format, module dependencies.
 - **[docs/LOCAL_LLM_VSCODE.md](docs/LOCAL_LLM_VSCODE.md)** — connect
   Ollama / Continue / Cline / Copilot Chat to the MCP server.
+- **[docs/SIMULATION_PLAN.md](docs/SIMULATION_PLAN.md)** — simulation of state
+  machines now, and the plan for sequence, activity and port-flow simulation.
 - **[docs/ARCHITECTURE_REVIEW.md](docs/ARCHITECTURE_REVIEW.md)** — production-readiness
   review, recommended architecture changes and work packages for
   implementing agents.
@@ -129,6 +131,40 @@ MCP tools: `sysml_attach_state_machine`, `sysml_add_state`,
 `sysml_add_transition`, `sysml_fire_event`,
 `sysml_state_machine_status`, `sysml_reset_state_machine`. The
 `sysml_export_diagram` tool gains a `statemachine` kind.
+
+## Simulation
+
+`sysml_sim` runs the behaviour of a whole architecture on a virtual clock:
+one instance per part usage (expanded by multiplicity), each running the
+state machines of its definition. Transitions take signal triggers
+(`start`, `accept Reading via input`), time triggers (`after 30 [s]`,
+`at 2 min`), change triggers (`when cycles >= 3`) or none (completion).
+Guards read attributes and the event payload; actions assign attributes
+(`cycles += 1`) and send events to another part (`send Switch(on=true) to lamp`)
+or through a port along the connectors (`send Reading(value=v) via out`).
+Runs are deterministic and record a trace, coverage and expectation results.
+
+Try the example:
+
+```bash
+sysml-sim examples/simulation/traffic_project.json \
+          examples/simulation/traffic_scenario.json --json result.json --csv trace.csv
+```
+
+A scenario file sends events, sets attributes and checks expectations over time:
+
+```json
+{"root": "TrafficSystem", "until": 120, "steps": [
+  {"at": 1,  "send": "powerOn", "to": "controller"},
+  {"at": 35, "expect": {"state": {"controller": "Green"}, "attr": {"controller.cycles": 1}}}]}
+```
+
+The exit code is 0 when every expectation passes. The same operations are
+available as MCP tools (`sysml_sim_start`, `sysml_sim_send`, `sysml_sim_set`,
+`sysml_sim_run`, `sysml_sim_status`, `sysml_sim_trace`,
+`sysml_sim_run_scenario`) and under `/api/sim/` in the web API. Other kinds of
+simulation (activity, sequence, port flow) plug in as behaviour engines: see
+[docs/SIMULATION_PLAN.md](docs/SIMULATION_PLAN.md).
 
 ## Requirements, parameters & typed links
 

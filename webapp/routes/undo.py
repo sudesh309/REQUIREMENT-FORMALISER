@@ -23,7 +23,7 @@ from webapp.core import (
     Mutation, current_mutation, ok, register_mutation_hook, route, session, undo_label,
 )
 
-_UNTRACKED = re.compile(r"^/api/(undo|redo|new|load|save|export|plugins|state|tree|validate)(/|$)")
+_UNTRACKED = re.compile(r"^/api/(undo|redo|new|load|save|export|plugins|state|tree|validate|sim)(/|$)")
 
 
 def label_for(method: str, path: str, body: Any = None, payload: Any = None) -> str:
