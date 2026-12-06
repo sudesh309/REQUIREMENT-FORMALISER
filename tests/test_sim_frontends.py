@@ -45,12 +45,13 @@ class SimWebApiTest(WebAppTestCase):
         self.call("POST", "/api/sim/send", {"event": "x", "to": "nobody"}, expect=400)
         self.call("POST", "/api/sim/scenario", {"steps": "no"}, expect=400)
         self.call("POST", "/api/sim/stop")
-        self.call("GET", "/api/sim/status", expect=400)
+        self.assertFalse(self.call("GET", "/api/sim/status")["running"])
 
     def test_switching_project_drops_the_simulation(self):
         self.call("POST", "/api/sim/start", {"root": "TrafficSystem"})
         self.call("POST", "/api/new", {"name": "Other"})
-        self.call("GET", "/api/sim/status", expect=400)
+        self.assertFalse(self.call("GET", "/api/sim/status")["running"])
+        self.call("POST", "/api/sim/run", {"steps": 1}, expect=400)
 
 
 class SimMcpTest(unittest.TestCase):

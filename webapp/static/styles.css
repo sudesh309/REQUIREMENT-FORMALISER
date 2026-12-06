@@ -23,6 +23,11 @@
 .btn-action:hover { background:#f1f5f9; }
 
 .tab           { padding:.55rem 1rem; color:#475569; border-bottom:2px solid transparent; cursor:pointer; }
+/* The containment tree keeps its width; the tab bar scrolls when the tabs do not fit. */
+main > aside   { flex:none; }
+main > section { min-width:0; }
+#tab-bar       { overflow-x:auto; overflow-y:hidden; scrollbar-width:thin; }
+#tab-bar > *   { flex:none; white-space:nowrap; }
 .tab:hover     { color:#0f172a; }
 .tab-active    { color:#1d4ed8; border-bottom-color:#1d4ed8; font-weight:500; }
 

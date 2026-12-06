@@ -3,7 +3,7 @@
 How the tool simulates SysML v2 models: state machines first, then sequence,
 activity (action flow) and port-flow behaviour on the same kernel.
 
-Status: step S0 is implemented in `sysml_sim/` (see section 7). Later steps
+Status: steps S0 (`sysml_sim/`, section 7) and S3 (the studio's Simulation tab) are implemented. A local LLM can also build and simulate models (docs/LOCAL_LLM_AGENTS.md). Later steps
 are planned here as work packages with contracts and acceptance criteria.
 
 Related: `docs/SPEC_GAP_ANALYSIS.md` (conformance phases this depends on),
@@ -154,7 +154,7 @@ so scenarios can run in CI.
 | S0 | Kernel, instances, expressions, state machine engine on today's model, timers, change triggers, `send ... to`/`via`, scenarios, recorder, CLI, MCP and web API | S | — | Done |
 | S1 | Spec state semantics: nested states, parallel regions, entry transitions, `exhibit`, entry/do/exit as real actions, reading `.sysml` text models | M | Phase 1 A4, Phase 2b, Phase 3 expressions | Planned |
 | S2 | Communication at scale: typed signals (item definitions) with payload checking, port direction checks, many instances, performance budget (10,000 instances, 100,000 events in under 10 s) | M | S1 | Planned |
-| S3 | Studio Simulation panel: run/step/pause/speed, event injector, active states highlighted on the state diagram and canvas, attribute watch list, timeline chart | M | S0; best after architecture-review F1 | Planned |
+| S3 | Studio Simulation panel: run/step/pause/speed, event injector, active states highlighted on the state diagram and canvas, attribute watch list, timeline chart | M | S0; best after architecture-review F1 | Done (Simulation tab) |
 | S4 | Verification link: requirement constraints checked during runs; results stored against verification cases and shown in the requirements views | S | S1, Phase 4c | Planned |
 | A1 | Activity engine | M | Phase 4b | Planned |
 | Q1 | Sequence engine (drive and check) | M | Phase 4a/4b | Planned |

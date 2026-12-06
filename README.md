@@ -60,6 +60,9 @@ specifications.
   covering layered overview, KerML metamodel, SysML v2 taxonomy,
   link registry, engine data flow, GUI runtime, state-machine runtime,
   MCP protocol, KG export, persistence format, module dependencies.
+- **[docs/LOCAL_LLM_AGENTS.md](docs/LOCAL_LLM_AGENTS.md)** — build and simulate
+  models with a local LLM: the studio's Assistant tab (Ollama or any
+  OpenAI-compatible server), the `sysml-agent` command, and Google ADK agents.
 - **[docs/LOCAL_LLM_VSCODE.md](docs/LOCAL_LLM_VSCODE.md)** — connect
   Ollama / Continue / Cline / Copilot Chat to the MCP server.
 - **[docs/SIMULATION_PLAN.md](docs/SIMULATION_PLAN.md)** — simulation of state
@@ -162,7 +165,11 @@ A scenario file sends events, sets attributes and checks expectations over time:
 The exit code is 0 when every expectation passes. The same operations are
 available as MCP tools (`sysml_sim_start`, `sysml_sim_send`, `sysml_sim_set`,
 `sysml_sim_run`, `sysml_sim_status`, `sysml_sim_trace`,
-`sysml_sim_run_scenario`) and under `/api/sim/` in the web API. Other kinds of
+`sysml_sim_run_scenario`) and under `/api/sim/` in the web API. In the studio, the **Simulation** tab runs
+the same thing interactively: start, step, play at a chosen speed, inject
+events, and watch active states on the diagram, a timeline, the trace and
+coverage. The **Assistant** tab lets a local LLM build and simulate the model
+([docs/LOCAL_LLM_AGENTS.md](docs/LOCAL_LLM_AGENTS.md)). Other kinds of
 simulation (activity, sequence, port flow) plug in as behaviour engines: see
 [docs/SIMULATION_PLAN.md](docs/SIMULATION_PLAN.md).
 

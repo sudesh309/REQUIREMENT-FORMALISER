@@ -272,6 +272,24 @@ class StateMachineEngine(BehaviorEngine):
                 "state_id": self.current.element_id if self.current else None,
                 "since": self.entered_at, "done": self.done}
 
+    def structure(self) -> dict:
+        """States and transitions of the machine, for drawing it."""
+        finals = set(map(id, getattr(self.sm, "final_states", ())))
+        return {
+            "kind": self.kind, "name": self.sm.name, "element_id": self.sm.element_id,
+            "instance": self.instance.path,
+            "states": [{"name": s.name, "id": s.element_id,
+                        "initial": s is self.sm.initial_state,
+                        "final": bool(getattr(s, "is_final", False)) or id(s) in finals}
+                       for s in self.sm.states],
+            "transitions": [{"id": t.element_id, "label": self._label(t),
+                             "source": t.transition_source.name if t.transition_source else None,
+                             "target": t.transition_target.name if t.transition_target else None,
+                             "trigger": getattr(t, "trigger_event", None),
+                             "guard": _guard_text(t.guard) if getattr(t, "guard", None) else None}
+                            for t in self.sm.transitions],
+        }
+
     def coverage(self) -> dict:
         states = self.sm.states
         transitions = self.sm.transitions
