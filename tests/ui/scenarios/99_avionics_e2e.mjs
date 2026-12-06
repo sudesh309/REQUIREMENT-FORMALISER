@@ -62,9 +62,18 @@ async function run({ page, waitReady, expect, api }, step) {
     await page.fill(".arch-inline-edit", name);
     await page.press(".arch-inline-edit", "Enter");
   };
+  // Right after a tab switch the canvas may still be fitting the view, so the block can move
+  // between measuring and clicking: measure and click again when the selection does not show.
   const clickBlock = async (name) => {
-    const b = await box(`${block(name)} .arch-body`);
-    await page.mouse.click(b.x + 14, b.y + b.height - 12);
+    for (let attempt = 1; ; attempt++) {
+      const b = await box(`${block(name)} .arch-body`);
+      await page.mouse.click(b.x + 14, b.y + b.height - 12);
+      if (attempt === 3) break;
+      try {
+        await page.waitForFunction((s) => document.querySelector(s)?.classList.contains("sel"), block(name), { timeout: 3000 });
+        return;
+      } catch { /* moved: measure again */ }
+    }
     await until((s) => document.querySelector(s)?.classList.contains("sel"), block(name), `${name} selected`);
   };
   const addComponent = async (name) => {

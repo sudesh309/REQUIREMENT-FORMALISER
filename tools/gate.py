@@ -52,7 +52,8 @@ def _js_check() -> bool:
 _PACKAGE_CHECK = r"""
 import importlib, pathlib, sys
 for mod in ("kerml", "sysmlv2", "engine", "webapp", "mcp_server", "sysml_spec",
-            "sysml_text", "sysml_sim", "sysml_sim.__main__"):
+            "sysml_text", "sysml_sim", "sysml_sim.__main__",
+            "sysml_agent", "sysml_agent.__main__", "webapp.routes.assistant"):
     importlib.import_module(mod)
 import sysml_spec, webapp
 static = pathlib.Path(webapp.__file__).parent / "static"

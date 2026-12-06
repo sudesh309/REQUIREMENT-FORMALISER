@@ -17,9 +17,9 @@ export default async function ({ page, api, fresh, waitReady, expect }) {
   await waitReady();
   const undoBefore = await api("GET", "/api/undo/state");
 
-  // The Analysis group of the ribbon has a Simulation button; open the tab.
-  expect(await page.locator('#ribbon [data-plugin-button="simulation"]').count() === 1, "ribbon button");
-  await page.click('.tab[data-tab="simulation"]');
+  // Opened from the Advanced menu (the tab bar has it too).
+  await page.click('[data-cmd="advanced-menu"]');
+  await page.click('#advanced-menu [data-plugin-button="simulation"]');
   await page.waitForSelector("#tab-simulation .sim-empty");
   await page.waitForFunction(() => [...document.querySelectorAll("#tab-simulation [data-sim-root] option")]
     .some((o) => o.textContent.startsWith("Heater")));

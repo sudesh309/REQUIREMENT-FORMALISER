@@ -577,9 +577,16 @@ export default function install(studio) {
     if (st.visible) loadRoots();
   });
   studio.on("project-changed", () => { resetLocal(); st.status = null; st.roots = []; if (st.visible) { loadRoots(); renderAll(); } });
-  studio.registerToolbarButton({
-    id: "simulation", label: "Simulation", group: "Analysis",
-    title: "Simulate the state machines of an architecture (Simulation tab)",
-    onClick: () => studio.switchTab("simulation"),
-  });
+  // Entry point next to the state machine commands of the Advanced menu (the toolstrip
+  // stays one row); its "show-tab" command opens the tab.
+  const menu = document.querySelector("#advanced-menu");
+  if (menu) {
+    const head = document.createElement("div");
+    head.className = "rb-menu-h"; head.textContent = "Simulation";
+    const item = document.createElement("button");
+    item.type = "button"; item.setAttribute("role", "menuitem");
+    item.dataset.cmd = "show-tab"; item.dataset.showTab = "simulation"; item.dataset.pluginButton = "simulation";
+    item.textContent = "Simulate state machines…";
+    menu.append(head, item);
+  }
 }
