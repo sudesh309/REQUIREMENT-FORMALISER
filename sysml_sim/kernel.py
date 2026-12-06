@@ -330,7 +330,8 @@ class Simulation:
             "pending": self.pending, "next_time": self.next_time(),
             "stopped": self.stopped_reason,
             "instances": [
-                {"path": i.path,
+                {"path": i.path, "name": i.name, "element_id": i.element.element_id,
+                 "parent": i.parent.path if i.parent else None,
                  "attributes": {k: json_value(v) for k, v in i.attributes.items()},
                  "behaviours": [e.status() for e in i.engines]}
                 for i in self.root.walk()],

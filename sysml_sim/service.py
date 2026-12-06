@@ -44,6 +44,28 @@ class SimService:
             raise SimServiceError("no simulation running: start one first")
         return self.sim
 
+    # --- queries that need no running simulation ---------------------------------
+    @staticmethod
+    def roots(repo: Any) -> dict:
+        """Parts that can be simulated: those with state machines or with parts below them."""
+        from sysmlv2.definitions import is_part_definition, is_part_usage
+        from sysmlv2.state_machines import StateMachineDefinition
+        from engine.structure import components_of
+        try:
+            default = find_root(repo, None).element_id
+        except ScenarioError:
+            default = None
+        out = []
+        for e in repo.root_package.walk():
+            if not is_part_definition(e):
+                continue
+            machines = sum(1 for c in e.children if isinstance(c, StateMachineDefinition))
+            parts = len(components_of(e))
+            if machines or parts:
+                out.append({"id": e.element_id, "name": e.name, "qualified_name": e.qualified_name,
+                            "machines": machines, "parts": parts})
+        return {"roots": out, "default": default}
+
     # --- operations ------------------------------------------------------------
     def start(self, repo: Any, root: Optional[str] = None, *, max_steps: Any = None) -> dict:
         try:
@@ -93,7 +115,8 @@ class SimService:
 
     def status(self, repo: Any) -> dict:
         sim = self._current(repo)
-        return {**sim.status(), "coverage": sim.coverage(), "summary": sim.recorder.summary()}
+        return {**sim.status(), "running": True, "coverage": sim.coverage(),
+                "summary": sim.recorder.summary()}
 
     def trace(self, repo: Any, since: Any = 0, limit: Any = 1000) -> dict:
         sim = self._current(repo)
@@ -102,6 +125,10 @@ class SimService:
         entries = sim.recorder.trace_dicts(start)[:count]
         return {"since": start, "next": start + len(entries),
                 "total": len(sim.recorder.entries), "entries": entries}
+
+    def structure(self, repo: Any) -> dict:
+        sim = self._current(repo)
+        return {"behaviours": [e.structure() for e in sim.engines]}
 
     def scenario(self, repo: Any, spec: Any) -> dict:
         try:

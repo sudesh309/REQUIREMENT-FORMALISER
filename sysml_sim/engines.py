@@ -62,6 +62,10 @@ class BehaviorEngine:
     def coverage(self) -> dict:
         return {"kind": self.kind, "name": self.name}
 
+    def structure(self) -> dict:
+        """What a front end needs to draw this behaviour (states, nodes, lifelines ...)."""
+        return {"kind": self.kind, "name": self.behavior.name, "instance": self.instance.path}
+
 
 Discover = Callable[["Instance"], Iterable[Element]]
 Factory = Callable[["Simulation", "Instance", Element], BehaviorEngine]

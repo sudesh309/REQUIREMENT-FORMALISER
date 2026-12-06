@@ -56,8 +56,12 @@ def api_sim_run(req: dict):
 
 @route("GET", r"^/api/sim/status$")
 def api_sim_status(_req: dict):
+    """The running simulation, or ``{"running": false}`` (not an error: nothing started yet)."""
     s = session()
-    return _call(_service(s).status, s.repo)
+    try:
+        return ok(_service(s).status(s.repo))
+    except SimServiceError as ex:
+        return ok({"running": False, "message": str(ex)})
 
 
 @route("GET", r"^/api/sim/trace$")
@@ -75,3 +79,14 @@ def api_sim_scenario(req: dict):
 @route("POST", r"^/api/sim/stop$")
 def api_sim_stop(_req: dict):
     return _call(_service(session()).stop)
+
+
+@route("GET", r"^/api/sim/roots$")
+def api_sim_roots(_req: dict):
+    return ok(SimService.roots(session().repo))
+
+
+@route("GET", r"^/api/sim/structure$")
+def api_sim_structure(_req: dict):
+    s = session()
+    return _call(_service(s).structure, s.repo)
