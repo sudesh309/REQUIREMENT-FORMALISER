@@ -64,7 +64,7 @@ from sysmlv2 import (
 from sysmlv2.definitions import is_part_definition
 from sysmlv2.relationships import Satisfy, Verify
 from sysmlv2.state_machines import (
-    StateMachineDefinition, StateMachineRunner, attach_state_machine,
+    StateMachineDefinition, StateMachineRunner, attach_state_machine, find_state_machine,
     state_machines_of,
 )
 
@@ -410,20 +410,19 @@ def tool_export_diagram(kind: str = "bdd", target: Optional[str] = None) -> dict
 
 
 def _resolve_sm(ref: str) -> StateMachineDefinition | None:
-    e = SESSION.find(ref)
-    if isinstance(e, StateMachineDefinition):
-        return e
-    if is_part_definition(e):
-        sms = state_machines_of(e)
-        return sms[0] if sms else None
-    return None
+    """A state machine by id or name, the one owning a state / transition, or the first
+    machine of a part or component."""
+    return find_state_machine(SESSION.find(ref)) if ref else None
 
 
 def tool_attach_state_machine(part: str, name: str) -> dict:
     p = SESSION.find(part)
-    if not is_part_definition(p):
-        return _err(f"{part!r} is not a PartDefinition")
-    sm = attach_state_machine(p, name)
+    if p is None:
+        return _err(f"{part!r} not found")
+    try:
+        sm = attach_state_machine(p, name)
+    except ValueError as ex:
+        return _err(str(ex))
     SESSION.repo.registry.register_tree(sm)
     return _ok(SESSION.element_summary(sm))
 
@@ -437,8 +436,12 @@ def tool_add_state(state_machine: str, name: str,
     sm = _resolve_sm(state_machine)
     if sm is None:
         return _err(f"State machine {state_machine!r} not found")
+    if not (name or "").strip():
+        return _err("a state needs a name")
+    if any(x.name == name for x in sm.states):
+        return _err(f"{sm.name} already has a state {name!r}")
     s = sm.add_state(name, entry=entry, do=do, exit=exit,
-                     is_initial=is_initial, is_final=is_final)
+                     is_initial=is_initial or not sm.states, is_final=is_final)
     SESSION.repo.registry.register_tree(s)
     return _ok(SESSION.element_summary(s))
 
@@ -821,7 +824,7 @@ TOOLS: list[dict] = [
     },
     {
         "name": "sysml_attach_state_machine",
-        "description": "Attach a new StateMachine to a PartDefinition.",
+        "description": "Attach a new state machine to a part definition or a component (part usage). A machine on a definition runs in every instance; one on a component only in that component.",
         "inputSchema": {
             "type": "object",
             "properties": {

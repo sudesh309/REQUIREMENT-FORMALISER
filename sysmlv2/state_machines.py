@@ -41,6 +41,7 @@ from .definitions import (
     ActionUsage,
     Definition,
     PartDefinition,
+    PartUsage,
     StateDefinition,
     StateUsage,
     TransitionUsage,
@@ -273,30 +274,102 @@ class StateMachineRunner:
         self.history.append(line)
 
 
-# --- attach to PartDefinition -----------------------------------------------
+# --- attach to parts and components -------------------------------------------
 
-def attach_state_machine(part: PartDefinition, name: str,
-                         **kwargs) -> StateMachineDefinition:
-    """Create and own a fresh state machine on `part`. Returns the SM."""
+def can_own_state_machine(e: Any) -> bool:
+    """Part definitions (architectures, blocks) and part usages (components) own state machines.
+
+    A machine on a definition runs in every instance of it; a machine on a component usage
+    runs only in that component (in addition to its definition's).
+    """
+    from .definitions import is_part_definition, is_part_usage
+    return is_part_definition(e) or is_part_usage(e)
+
+
+def attach_state_machine(part: Element, name: str, **kwargs) -> StateMachineDefinition:
+    """Create and own a fresh state machine on a part or component. Returns the SM.
+
+    Raises ValueError for an element that cannot own one, an empty name, or a name already
+    used by another state machine of the same part.
+    """
+    if not can_own_state_machine(part):
+        raise ValueError(f"{getattr(part, 'name', part)!r} is not a part or component: "
+                         "state machines belong to part definitions and part usages")
+    name = (name or "").strip()
+    if not name:
+        raise ValueError("a state machine needs a name")
+    if any(sm.name == name for sm in state_machines_of(part)):
+        raise ValueError(f"{part.name} already has a state machine named {name!r}")
     sm = StateMachineDefinition(name=name, **kwargs)
     part.own(sm)
     return sm
 
 
-def state_machines_of(part: PartDefinition) -> list[StateMachineDefinition]:
+def state_machines_of(part: Element) -> list[StateMachineDefinition]:
     """Return every state machine owned (directly) by `part`."""
     return [e for e in part.children if isinstance(e, StateMachineDefinition)]
+
+
+def find_state_machine(e: Any) -> Optional[StateMachineDefinition]:
+    """``e`` itself when it is a state machine, the machine owning a state or transition, or
+    the first machine of a part or component."""
+    node = e
+    while node is not None:
+        if isinstance(node, StateMachineDefinition):
+            return node
+        if can_own_state_machine(node):
+            sms = state_machines_of(node)
+            return sms[0] if sms else None
+        node = getattr(node, "owner", None)
+    return None
+
+
+def describe_state_machines(part: Element) -> dict:
+    """The machines of a part or component (and, for a component, its definition's), for editors."""
+    from .definitions import is_part_usage
+
+    def text(v: Any) -> Optional[str]:
+        return v if isinstance(v, str) else None
+
+    def one(sm: StateMachineDefinition) -> dict:
+        finals = {id(s) for s in sm.final_states}
+        return {
+            "id": sm.element_id, "name": sm.name, "qualified_name": sm.qualified_name,
+            "states": [{"id": s.element_id, "name": s.name, "initial": s is sm.initial_state,
+                        "final": bool(getattr(s, "is_final", False)) or id(s) in finals,
+                        "entry": text(getattr(s, "entry_action", None)),
+                        "do": text(getattr(s, "do_action", None)),
+                        "exit": text(getattr(s, "exit_action", None))} for s in sm.states],
+            "transitions": [{"id": t.element_id,
+                             "source": t.transition_source.name if t.transition_source else None,
+                             "target": t.transition_target.name if t.transition_target else None,
+                             "trigger": text(getattr(t, "trigger_event", None)),
+                             "guard": text(t.guard), "effect": text(t.effect)}
+                            for t in sm.transitions],
+        }
+
+    out = {"part": {"id": part.element_id, "name": part.name, "kind": part.kind},
+           "can_own": can_own_state_machine(part),
+           "machines": [one(sm) for sm in state_machines_of(part)], "inherited": []}
+    if is_part_usage(part):
+        from engine.structure import definition_of
+        d = definition_of(part)
+        if d is not None:
+            out["inherited"] = [{**one(sm), "from": d.name, "from_id": d.element_id}
+                                for sm in state_machines_of(d)]
+    return out
 
 
 # Patch PartDefinition with convenience methods so callers can write
 # `vehicle.attach_state_machine("VehicleSM")`. Doing this here keeps
 # the SM module optional — until imported, PartDefinition is unchanged.
-PartDefinition.attach_state_machine = (   # type: ignore[attr-defined]
-    lambda self, name, **kw: attach_state_machine(self, name, **kw)
-)
-PartDefinition.state_machines = (        # type: ignore[attr-defined]
-    property(lambda self: state_machines_of(self))
-)
+for _cls in (PartDefinition, PartUsage):
+    _cls.attach_state_machine = (   # type: ignore[attr-defined]
+        lambda self, name, **kw: attach_state_machine(self, name, **kw)
+    )
+    _cls.state_machines = (         # type: ignore[attr-defined]
+        property(lambda self: state_machines_of(self))
+    )
 
 
 # StateUsage.entry_action / do_action / exit_action and TransitionUsage.trigger_event /

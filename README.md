@@ -94,7 +94,8 @@ literals, comparisons, `and`/`or`/`not`, arithmetic) — never `eval`.
 
 ## State machines per Part
 
-Every `PartDefinition` can own one or more state machines:
+Every part definition (`PartDefinition`) and every component (`PartUsage`) can own
+one or more state machines:
 
 ```python
 from sysmlv2 import PartDefinition
@@ -125,7 +126,15 @@ Guards may be callables `(ctx) -> bool` or Python expression strings
 actions may be callables or descriptor strings (string-form is recorded
 in the runner trace for codegen/inspection).
 
-GUI: **StateMachine** menu (Attach…, Add state…, Add transition…,
+Web studio: select a part or component (on the canvas or in the tree) and use the
+**State machines** section of the Property Inspector, or right-click a component on
+the canvas → **State machines…**. Add a machine, states (the first is the initial
+state) and transitions with drop-downs for source and target; delete them with ×;
+**Diagram** shows the machine, **Simulate** opens the Simulation tab. A machine on a
+part definition runs in every instance; one on a component runs only in that
+component. The Advanced menu's state machine commands open the same section.
+
+Desktop GUI: **StateMachine** menu (Attach…, Add state…, Add transition…,
 Fire event Ctrl+E, Reset runner) and the Diagram tab gains a
 **StateMachine** mode rendering states (with entry/do/exit, initial
 filled, finals doubled), guards, and effects.
@@ -401,7 +410,7 @@ python -m mcp_server.server     # speaks JSON-RPC 2.0 over stdio
 | `sysml_link_kinds`          | describe every registered link kind                  |
 | `sysml_add_parameter`       | add a directional parameter to a behavior/constraint |
 | `sysml_create_requirement`  | create a Requirement and wire its subject/actors etc |
-| `sysml_attach_state_machine`| attach a StateMachine to a PartDefinition            |
+| `sysml_attach_state_machine`| attach a state machine to a part or component        |
 | `sysml_add_state`           | add a state (entry/do/exit, initial/final flags)     |
 | `sysml_add_transition`      | add a transition (trigger / guard / effect)          |
 | `sysml_fire_event`          | step the state machine runner with an event          |

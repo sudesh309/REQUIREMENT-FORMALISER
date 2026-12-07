@@ -667,48 +667,25 @@ function openApplyStereotypeDialog() {
   });
 }
 
-function openSMAttachDialog() {
-  modal("Attach state machine", `
-    <label class="block">Part qname <input class="input" name="part" value="${state.selectedId || ''}" /></label>
-    <label class="block">State machine name <input class="input" name="name" value="SM" /></label>
-  `, async (o) => {
-    await api("POST", "/api/sm/attach", o);
-    log(`Attached state machine ${o.name}`, "ok");
-    await refreshTree();
-  });
+// Attach state machine… / Add state… / Add transition… open the "State machines" section of
+// the Property Inspector (plugins/65-state-machines.js) for the part or component that is
+// selected, or that owns the selected state machine, state or transition.
+async function openStateMachineEditor() {
+  const PARTS = ["PartDefinition", "PartUsage"];
+  let el = state.selected;
+  for (let hop = 0; el && !PARTS.includes(el.kind) && el.owner_id && hop < 3; hop++) {
+    if (!["StateMachineDefinition", "StateUsage", "TransitionUsage"].includes(el.kind)) break;
+    try { el = await api("GET", `/api/element/${encodeURIComponent(el.owner_id)}`); } catch { el = null; }
+  }
+  if (!el || !PARTS.includes(el.kind)) {
+    notify("Select a part or component first (on the canvas or in the tree); state machines belong to parts. On the canvas, right-click a component and choose State machines…");
+    return;
+  }
+  await window.studio.stateMachines?.open(el.id);
 }
-
-function openSMStateDialog() {
-  modal("Add state", `
-    <label class="block">State machine qname <input class="input" name="state_machine" value="${state.selectedId || ''}" /></label>
-    <label class="block">State name <input class="input" name="name" /></label>
-    <label class="block">Entry action <input class="input" name="entry" /></label>
-    <label class="block">Do action <input class="input" name="do" /></label>
-    <label class="block">Exit action <input class="input" name="exit" /></label>
-    <label class="inline-flex items-center gap-1"><input type="checkbox" name="is_initial"/> initial</label>
-    <label class="inline-flex items-center gap-1 ml-3"><input type="checkbox" name="is_final"/> final</label>
-  `, async (o) => {
-    o.is_initial = o.is_initial === "on"; o.is_final = o.is_final === "on";
-    await api("POST", "/api/sm/state", o);
-    log(`Added state ${o.name}`, "ok");
-    await refreshTree(); refreshDiagram();
-  });
-}
-
-function openSMTransitionDialog() {
-  modal("Add transition", `
-    <label class="block">State machine qname <input class="input" name="state_machine" value="${state.selectedId || ''}" /></label>
-    <label class="block">Source state <input class="input" name="source" /></label>
-    <label class="block">Target state <input class="input" name="target" /></label>
-    <label class="block">Trigger <input class="input" name="trigger" /></label>
-    <label class="block">Guard (Python expression over payload) <input class="input" name="guard" /></label>
-    <label class="block">Effect <input class="input" name="effect" /></label>
-  `, async (o) => {
-    await api("POST", "/api/sm/transition", o);
-    log(`Transition ${o.source}→${o.target} on ${o.trigger || '∅'}`, "ok");
-    await refreshTree(); refreshDiagram();
-  });
-}
+function openSMAttachDialog() { return openStateMachineEditor(); }
+function openSMStateDialog() { return openStateMachineEditor(); }
+function openSMTransitionDialog() { return openStateMachineEditor(); }
 
 function openSMFireDialog() {
   modal("Fire event", `
