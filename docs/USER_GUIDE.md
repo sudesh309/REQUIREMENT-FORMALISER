@@ -675,7 +675,15 @@ sequenceDiagram
     R-->>You: current = Parked
 ```
 
-GUI: **StateMachine** menu (Attach, Add state, Add transition, Fire event Ctrl+E, Reset).
+Web studio: select a part or component (on the canvas or in the tree) and use the
+**State machines** section of the Property Inspector, or right-click a component on
+the canvas → **State machines…**. Add a machine, states (the first is the initial
+state) and transitions with drop-downs for source and target; delete them with ×;
+**Diagram** shows the machine, **Simulate** opens the Simulation tab. A machine on a
+part definition runs in every instance; one on a component runs only in that
+component. The Advanced menu's state machine commands open the same section.
+
+Desktop GUI: **StateMachine** menu (Attach, Add state, Add transition, Fire event Ctrl+E, Reset).
 MCP: `sysml_attach_state_machine`, `sysml_add_state`, `sysml_add_transition`, `sysml_fire_event`, `sysml_state_machine_status`, `sysml_reset_state_machine`.
 
 ---

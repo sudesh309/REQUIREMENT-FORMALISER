@@ -47,10 +47,11 @@ class SimService:
     # --- queries that need no running simulation ---------------------------------
     @staticmethod
     def roots(repo: Any) -> dict:
-        """Parts that can be simulated: those with state machines or with parts below them."""
-        from sysmlv2.definitions import is_part_definition, is_part_usage
-        from sysmlv2.state_machines import StateMachineDefinition
-        from engine.structure import components_of
+        """Parts that can be simulated: those with parts below them or state machines, counting
+        the machines of every component in the hierarchy (and of their definitions)."""
+        from sysmlv2.definitions import is_part_definition
+        from sysmlv2.state_machines import state_machines_of
+        from engine.structure import component_tree, components_of, definition_of
         try:
             default = find_root(repo, None).element_id
         except ScenarioError:
@@ -59,7 +60,10 @@ class SimService:
         for e in repo.root_package.walk():
             if not is_part_definition(e):
                 continue
-            machines = sum(1 for c in e.children if isinstance(c, StateMachineDefinition))
+            machines = 0
+            for comp, _depth, _parent in component_tree(e):
+                owners = {id(o): o for o in (comp, definition_of(comp)) if o is not None}
+                machines += sum(len(state_machines_of(o)) for o in owners.values())
             parts = len(components_of(e))
             if machines or parts:
                 out.append({"id": e.element_id, "name": e.name, "qualified_name": e.qualified_name,

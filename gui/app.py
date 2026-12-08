@@ -43,7 +43,8 @@ from sysmlv2 import (
 )
 from sysmlv2.definitions import is_part_definition
 from sysmlv2.state_machines import (
-    StateMachineDefinition, attach_state_machine, state_machines_of,
+    StateMachineDefinition, attach_state_machine, can_own_state_machine, find_state_machine,
+    state_machines_of,
 )
 from .diagram_view import DiagramView
 
@@ -122,7 +123,7 @@ class SysMLApp(tk.Tk):
 
         sm_menu = tk.Menu(menu)
         menu.add_cascade(label="StateMachine", menu=sm_menu)
-        sm_menu.add_command(label="Attach to selected Part…",
+        sm_menu.add_command(label="Attach to selected part or component…",
                             command=self.cmd_attach_state_machine)
         sm_menu.add_command(label="Add state…",       command=self.cmd_add_state)
         sm_menu.add_command(label="Add transition…",  command=self.cmd_add_transition)
@@ -425,26 +426,26 @@ class SysMLApp(tk.Tk):
 
     # --- state machine commands ---------------------------------------
     def _find_sm(self):
-        e = self._selected()
-        if isinstance(e, StateMachineDefinition):
-            return e
-        if is_part_definition(e):
-            sms = state_machines_of(e)
-            return sms[0] if sms else None
-        return None
+        """The selected state machine, the one owning the selected state or transition, or
+        the first machine of the selected part or component."""
+        return find_state_machine(self._selected())
 
     def cmd_attach_state_machine(self) -> None:
         e = self._selected()
-        if not is_part_definition(e):
+        if not can_own_state_machine(e):
             messagebox.showerror("Attach state machine",
-                                 "Select a PartDefinition in the tree first.")
+                                 "Select a part definition or a component (part usage) in the tree first.")
             return
         name = simpledialog.askstring("Attach state machine",
                                       "State machine name:",
                                       initialvalue=f"{e.name}SM")
         if not name:
             return
-        sm = attach_state_machine(e, name)
+        try:
+            sm = attach_state_machine(e, name)
+        except ValueError as ex:
+            messagebox.showerror("Attach state machine", str(ex))
+            return
         self.repo.registry.register_tree(sm)
         self._refresh_tree()
         self._select_in_tree(sm)

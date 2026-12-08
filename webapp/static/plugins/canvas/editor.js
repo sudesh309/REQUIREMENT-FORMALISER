@@ -1374,6 +1374,7 @@ class CanvasEditor {
         { label: "Fit to view", cmd: "fit", hint: "Space" },
         ...(this.path.length > 1 ? [{ label: "Up one level", cmd: "up", hint: "Alt+↑" }] : []),
         { label: `Rename ${this.view.composition.name}`, cmd: "rename-composition" },
+        { label: `State machines of ${this.view.composition.name}…`, cmd: "state-machines-composition" },
         "-",
         { label: "New architecture…", cmd: "new-architecture" },
       ];
@@ -1395,6 +1396,7 @@ class CanvasEditor {
         ...(!c.is_reference && c.has_children ? [{ label: "Expand", cmd: "expand", disabled: multi }] : []),
         ...(c.sized ? [{ label: "Auto size", cmd: "reset-size" }] : []),
         "-",
+        { label: "State machines…", cmd: "state-machines", disabled: multi },
         { label: "Properties", cmd: "properties" },
         { label: "Delete", cmd: "delete", hint: "Del", danger: true },
       ];
@@ -1476,6 +1478,8 @@ class CanvasEditor {
       case "reset-route": return this.resetRoute(h?.id);
       case "reset-size": return this.resetSize(h?.id);
       case "properties": return this.showProperties(h?.id);
+      case "state-machines": return h?.id && this.studio.stateMachines?.open(h.id);
+      case "state-machines-composition": return this.studio.stateMachines?.open(this.view.composition.id);
       default: return undefined;
     }
   }

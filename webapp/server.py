@@ -34,11 +34,12 @@ GET    /api/diagram/dot?kind&target      → Graphviz DOT
 POST   /api/stereotype/define → {name, applies_to[], tags[]}
 POST   /api/stereotype/apply  → {stereotype, target, values}
 
-POST   /api/sm/attach         → {part, name}
+POST   /api/sm/attach         → {part, name}   part: a part definition or a component (part usage)
 POST   /api/sm/state          → {state_machine, name, entry, do, exit, is_initial, is_final}
 POST   /api/sm/transition     → {state_machine, source, target, trigger, guard, effect}
 POST   /api/sm/fire           → {state_machine, event, payload}
 GET    /api/sm/status/<ref>   → current state, trace, structure
+GET    /api/sm/of/<ref>       → state machines of a part or component (and its definition's)
 
 GET    /api/export/<format>   → knowledge graph (turtle, json-ld, graphml, cypher)
 
@@ -98,7 +99,7 @@ from sysmlv2 import (
 from sysmlv2.definitions import is_part_definition
 from sysmlv2.state_machines import (
     StateMachineDefinition, StateMachineRunner,
-    attach_state_machine, state_machines_of,
+    attach_state_machine, describe_state_machines, find_state_machine, state_machines_of,
 )
 from webapp import routes as _route_plugins
 from webapp.core import (
@@ -342,34 +343,53 @@ def api_apply_stereotype(req: dict) -> Body:
 
 
 def api_sm_attach(req: dict) -> Body:
+    """Attach a state machine to a part (definition) or component (part usage)."""
     body = req.get("body") or {}
     p = SESSION.find(body.get("part") or "")
-    if not is_part_definition(p):
-        return _err("part must be a PartDefinition", 400)
-    sm = attach_state_machine(p, body.get("name") or "SM")
+    if p is None:
+        return _err("select a part or component", 400)
+    try:
+        sm = attach_state_machine(p, body.get("name") or "SM")
+    except ValueError as ex:
+        return _err(str(ex), 400)
     SESSION.repo.registry.register_tree(sm)
     return _ok(summarize(sm))
 
 
 def _resolve_sm(ref: str) -> StateMachineDefinition | None:
+    """A state machine by id or name, or the one owning a state / transition, or the first
+    machine of a part or component."""
+    return find_state_machine(SESSION.find(ref)) if ref else None
+
+
+def _text(v) -> str | None:
+    v = (v or "").strip() if isinstance(v, str) else v
+    return v or None
+
+
+def api_sm_of(_req: dict, ref: str) -> Body:
+    """The state machines of a part or component (and of a component's definition)."""
     e = SESSION.find(ref)
-    if isinstance(e, StateMachineDefinition):
-        return e
-    if is_part_definition(e):
-        sms = state_machines_of(e)
-        return sms[0] if sms else None
-    return None
+    if e is None:     # e.g. deleted from another view while selected: nothing to show, not an error
+        return _ok({"part": None, "can_own": False, "machines": [], "inherited": []})
+    return _ok(describe_state_machines(e))
 
 
 def api_sm_state(req: dict) -> Body:
     body = req.get("body") or {}
     sm = _resolve_sm(body.get("state_machine") or "")
     if sm is None:
-        return _err("state machine not found", 404)
+        return _err("state machine not found: select a part or component that has one", 404)
+    name = _text(body.get("name"))
+    if not name:
+        return _err("a state needs a name", 400)
+    if any(x.name == name for x in sm.states):
+        return _err(f"{sm.name} already has a state {name!r}", 400)
+    is_initial = bool(body.get("is_initial")) or not sm.states   # the first state starts the machine
     s = sm.add_state(
-        body["name"],
-        entry=body.get("entry"), do=body.get("do"), exit=body.get("exit"),
-        is_initial=bool(body.get("is_initial")),
+        name,
+        entry=_text(body.get("entry")), do=_text(body.get("do")), exit=_text(body.get("exit")),
+        is_initial=is_initial,
         is_final=bool(body.get("is_final")),
     )
     SESSION.repo.registry.register_tree(s)
@@ -380,16 +400,16 @@ def api_sm_transition(req: dict) -> Body:
     body = req.get("body") or {}
     sm = _resolve_sm(body.get("state_machine") or "")
     if sm is None:
-        return _err("state machine not found", 404)
+        return _err("state machine not found: select a part or component that has one", 404)
     src = next((s for s in sm.states if s.name == body.get("source")), None)
     tgt = next((s for s in sm.states if s.name == body.get("target")), None)
     if src is None or tgt is None:
         return _err("source/target state not found", 404)
     t = sm.add_transition(src, tgt,
-                          trigger=body.get("trigger"),
-                          guard=body.get("guard"),
-                          effect=body.get("effect"),
-                          name=body.get("name"))
+                          trigger=_text(body.get("trigger")),
+                          guard=_text(body.get("guard")),
+                          effect=_text(body.get("effect")),
+                          name=_text(body.get("name")))
     SESSION.repo.registry.register_tree(t)
     return _ok(summarize(t))
 
@@ -451,6 +471,7 @@ ROUTES: list[tuple[str, str, Callable]] = [
     ("POST",   r"^/api/sm/transition$",            api_sm_transition),
     ("POST",   r"^/api/sm/fire$",                  api_sm_fire),
     ("GET",    r"^/api/sm/status/(?P<ref>[^/]+)$", api_sm_status),
+    ("GET",    r"^/api/sm/of/(?P<ref>[^/]+)$",     api_sm_of),
 ]
 
 

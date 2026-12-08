@@ -25,7 +25,7 @@ or qualified name the tools return.
 2. Build structure: sysml_create_element (kind PartDefinition, PartUsage, AttributeUsage, ... with \
 `parent`; attribute start values go in properties {"default_value": ...}), or sysml_new_architecture \
 + sysml_add_component / sysml_add_port / sysml_connect_ports for architectures.
-3. Behaviour: sysml_attach_state_machine on a PartDefinition, then sysml_add_state (one with \
+3. Behaviour: sysml_attach_state_machine on a part definition or a component, then sysml_add_state (one with \
 is_initial true) and sysml_add_transition.
    Triggers: an event name ("start"), "after 10 [s]", "at 60", "when temp >= 30", or none.
    Guards: expressions over attributes and event data, e.g. "speed == 0 and not locked".
