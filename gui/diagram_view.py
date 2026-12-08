@@ -23,7 +23,7 @@ from sysmlv2.definitions import (
     ConnectionUsage, Definition, PartDefinition, PortUsage, RequirementDefinition,
     StateUsage, TransitionUsage, Usage,
 )
-from sysmlv2.definitions import is_part_definition
+from sysmlv2.definitions import is_part_definition, is_part_usage
 from sysmlv2.state_machines import StateMachineDefinition, state_machines_of
 
 
@@ -49,7 +49,8 @@ class DiagramView(ttk.Frame):
         self._get_root = get_root
         self._log = log
 
-        bar = ttk.Frame(self); bar.pack(side="top", fill="x")
+        # One geometry manager per container: the toolbar, canvas and scrollbars all use grid.
+        bar = ttk.Frame(self); bar.grid(row=0, column=0, columnspan=2, sticky="we")
         self._mode = tk.StringVar(value="BDD")
         for label in ("BDD", "IBD", "Requirements", "StateMachine"):
             ttk.Radiobutton(bar, text=label, value=label,
@@ -76,13 +77,13 @@ class DiagramView(ttk.Frame):
         self._element_target = element
         if isinstance(element, StateMachineDefinition):
             self._mode.set("StateMachine")
-        elif is_part_definition(element):
-            # If the part owns a state machine, default to that view.
+        elif is_part_definition(element) or is_part_usage(element):
+            # If the part or component owns a state machine, default to that view.
             sms = state_machines_of(element)
             if sms:
                 self._element_target = sms[0]
                 self._mode.set("StateMachine")
-            else:
+            elif is_part_definition(element):
                 self._mode.set("IBD")
         self.refresh()
 

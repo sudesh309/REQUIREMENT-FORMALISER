@@ -347,15 +347,29 @@ properties editor, validation log) plus a toolbar with one-click
 creation of every common SysML v2 element kind:
 
 ```bash
-python -m gui.app
+sysml-gui            # or: python -m gui.app
 ```
 
-(Requires Tk; on Debian/Ubuntu: `sudo apt install python3-tk`.)
+It needs Tkinter, which some Python installations leave out. If the app does not
+start with `ModuleNotFoundError: No module named 'tkinter'`:
+
+| System | Install |
+|---|---|
+| Debian / Ubuntu | `sudo apt install python3-tk` |
+| Fedora | `sudo dnf install python3-tkinter` |
+| macOS with Homebrew Python | `brew install python-tk` (matching your Python version) |
+| Windows / python.org installers | included; re-run the installer and tick "tcl/tk and IDLE" if missing |
+
+Check with `python -c "import tkinter; tkinter._test()"`. Over SSH or in a
+container without a display, use the web studio (`sysml-web`) instead, which is
+the main interface.
 
 Features:
 
 - File: New / Open JSON / Save JSON / Import `.sysml`
 - Tree: containment view of the project package, right-click to add or delete
+- StateMachine menu: attach a state machine to the selected part definition or
+  component, add states and transitions, fire events
 - Properties pane: edit name, short name, multiplicity, typing (by qualified
   name), `req_id` / `text` fields, documentation; "Apply changes" commits
 - **Diagram tab**: BDD / IBD / Requirements rendered live on a Tk Canvas
