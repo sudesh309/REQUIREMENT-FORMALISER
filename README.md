@@ -67,6 +67,9 @@ specifications.
   Ollama / Continue / Cline / Copilot Chat to the MCP server.
 - **[docs/SIMULATION_PLAN.md](docs/SIMULATION_PLAN.md)** — simulation of state
   machines now, and the plan for sequence, activity and port-flow simulation.
+- **[docs/VALIDATION_AEROSPACE.md](docs/VALIDATION_AEROSPACE.md)** — aerospace
+  (ARP4754B / ARP4761A) validation of the tool: what works, 25 gaps by severity,
+  recommended order.
 - **[docs/ARCHITECTURE_REVIEW.md](docs/ARCHITECTURE_REVIEW.md)** — production-readiness
   review, recommended architecture changes and work packages for
   implementing agents.
